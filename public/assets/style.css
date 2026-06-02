@@ -1,0 +1,295 @@
+:root {
+	--bg: #f5f7fb;
+	--panel-bg: #ffffff;
+	--border: #d9e0ea;
+	--text: #1f2a37;
+	--muted: #64748b;
+	--primary: #1d4ed8;
+	--primary-hover: #1e40af;
+	--danger: #b91c1c;
+	--danger-hover: #991b1b;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: Arial, Helvetica, sans-serif;
+	color: var(--text);
+	background: var(--bg);
+}
+
+.container {
+	max-width: 1260px;
+	margin: 0 auto;
+	padding: 20px;
+}
+
+.page-header h1 {
+	margin: 0;
+}
+
+.page-header p {
+	margin: 8px 0 20px;
+	color: var(--muted);
+}
+
+.panel {
+	background: var(--panel-bg);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 16px;
+	margin-bottom: 16px;
+}
+
+.panel-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.panel-header h2 {
+	margin: 0;
+	font-size: 1.1rem;
+}
+
+.panel-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.two-column {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+}
+
+.table-wrap {
+	overflow-x: auto;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.92rem;
+}
+
+th,
+td {
+	border-bottom: 1px solid var(--border);
+	padding: 10px 8px;
+	text-align: left;
+	vertical-align: top;
+}
+
+thead th {
+	white-space: nowrap;
+	background: #f8fafc;
+}
+
+tbody tr:hover {
+	background: #f8fafc;
+}
+
+.empty {
+	text-align: center;
+	color: var(--muted);
+}
+
+.badge {
+	display: inline-block;
+	padding: 3px 8px;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	font-weight: 700;
+	border: 1px solid transparent;
+	white-space: nowrap;
+}
+
+.badge-running {
+	color: #166534;
+	background: #dcfce7;
+	border-color: #86efac;
+}
+
+.badge-stopped {
+	color: #92400e;
+	background: #ffedd5;
+	border-color: #fdba74;
+}
+
+.badge-not_found {
+	color: #9f1239;
+	background: #ffe4e6;
+	border-color: #fda4af;
+}
+
+.badge-unreachable {
+	color: #7c3aed;
+	background: #ede9fe;
+	border-color: #c4b5fd;
+}
+
+.badge-error {
+	color: #991b1b;
+	background: #fee2e2;
+	border-color: #fca5a5;
+}
+
+.badge-unknown {
+	color: #334155;
+	background: #e2e8f0;
+	border-color: #cbd5e1;
+}
+
+.btn {
+	border: 1px solid transparent;
+	border-radius: 6px;
+	padding: 7px 12px;
+	font-size: 0.88rem;
+	cursor: pointer;
+}
+
+.btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.btn-primary {
+	background: var(--primary);
+	color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--primary-hover);
+}
+
+.btn-secondary {
+	background: #ffffff;
+	border-color: var(--border);
+	color: var(--text);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: #f1f5f9;
+}
+
+.btn-danger {
+	background: var(--danger);
+	color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: var(--danger-hover);
+}
+
+.btn-sm {
+	padding: 5px 9px;
+	font-size: 0.8rem;
+}
+
+.action-group {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+form {
+	display: grid;
+	gap: 10px;
+}
+
+.form-row {
+	display: grid;
+	gap: 5px;
+}
+
+label {
+	font-weight: 600;
+	font-size: 0.9rem;
+}
+
+input,
+textarea,
+select {
+	width: 100%;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 8px;
+	font: inherit;
+	color: var(--text);
+	background: #ffffff;
+}
+
+textarea {
+	resize: vertical;
+}
+
+.checkbox-row {
+	display: flex;
+	align-items: center;
+}
+
+.checkbox-row label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 500;
+}
+
+.checkbox-row input {
+	width: auto;
+}
+
+.form-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.message {
+	display: none;
+	border-radius: 6px;
+	padding: 10px;
+	margin-bottom: 10px;
+	border: 1px solid transparent;
+	font-size: 0.9rem;
+}
+
+.message-success {
+	background: #dcfce7;
+	border-color: #86efac;
+	color: #166534;
+}
+
+.message-error {
+	background: #fee2e2;
+	border-color: #fca5a5;
+	color: #991b1b;
+}
+
+.checks-title {
+	margin: 0 0 12px;
+	color: var(--muted);
+}
+
+.hidden {
+	display: none !important;
+}
+
+@media (max-width: 980px) {
+	.two-column {
+		grid-template-columns: 1fr;
+	}
+
+	.panel-header {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
+
