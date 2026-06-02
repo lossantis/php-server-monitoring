@@ -1,0 +1,70 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: monitoring_system
+      MYSQL_USER: monitoring_user
+      MYSQL_PASSWORD: monitoring_password
+    ports:
+      - "3406:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/01_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - monitoring_net
+
+  php_apache:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: php_apache
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - server_1
+      - server_2
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - monitoring_net
+
+  server_1:
+    image: nginx:1.27-alpine
+    container_name: server_1
+    hostname: server_1
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - monitoring_net
+
+  server_2:
+    image: nginx:1.27-alpine
+    container_name: server_2
+    hostname: server_2
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - monitoring_net
+
+volumes:
+  mysql_data:
+
+networks:
+  monitoring_net:
+    driver: bridge
+
+
