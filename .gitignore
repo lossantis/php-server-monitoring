@@ -1,0 +1,99 @@
+# =========================
+# Pure PHP Application
+# =========================
+
+# --- OS files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+
+# --- IDE / Editor ---
+.idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
+*.swp
+*.swo
+*~
+
+# --- Dependency directories ---
+/vendor/
+/node_modules/
+
+# --- Composer ---
+/composer.phar
+
+# Keep composer.lock for applications (recommended)
+# If this is a reusable library package, you may choose to ignore it:
+# /composer.lock
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+!.env.dist
+
+# --- Logs ---
+*.log
+logs/
+log/
+
+# --- Runtime / cache / temp ---
+tmp/
+temp/
+cache/
+var/cache/
+var/tmp/
+storage/cache/
+storage/logs/
+storage/tmp/
+
+# --- Sessions / PID ---
+*.pid
+*.seed
+
+# --- PHPUnit / testing ---
+.phpunit.result.cache
+/phpunit-*.xml
+coverage/
+coverage.xml
+clover.xml
+
+# --- Static analysis / QA tools ---
+.phpstan/
+phpstan-baseline.neon
+psalm-report.json
+.php-cs-fixer.cache
+rector.php.cache
+
+# --- Profiling / debugging ---
+cachegrind.out.*
+profile.out
+xdebug.log
+
+# --- Build artifacts ---
+build/
+dist/
+*.phar
+
+# --- Archives / packaged output ---
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# --- Databases (local dev) ---
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Local overrides ---
+docker-compose.override.yml
+docker-compose.local.yml
+
