@@ -8,6 +8,7 @@ $container = require dirname(__DIR__) . '/app/bootstrap.php';
 
 $serverController = $container['serverController'];
 $serverCheckController = $container['serverCheckController'];
+$monitoringController = $container['monitoringController'];
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -45,6 +46,11 @@ try {
 
     if ($method === 'GET' && preg_match('#^/servers/(\d+)/checks$#', $path, $matches) === 1) {
         $serverCheckController->indexByServerId((int) $matches[1]);
+        return;
+    }
+
+    if ($method === 'POST' && $path === '/monitoring/run') {
+        $monitoringController->run();
         return;
     }
 
