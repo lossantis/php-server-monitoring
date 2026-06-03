@@ -1,31 +1,147 @@
-# Cadence PHP REST API
+# 🚦 Server Monitoring Dashboard & REST API
 
-Pure PHP 8.4 REST API (no framework) for server management and monitoring checks.
+> A lightweight **PHP 8.4 monitoring platform** built without a framework to manage servers, trigger health checks, and review monitoring history.
 
-## Start the stack
+## 👋 Summary
+
+`Server monitoring` is a portfolio-ready backend project that shows I can build a complete product with:
+
+- 🧱 **Clean layered architecture** in plain PHP
+- 🔌 **REST API design** with CRUD + monitoring actions
+- 🐳 **Dockerized local environment**
+- 🗄️ **MySQL persistence** for servers and check history
+- 🖥️ **Simple frontend dashboard** for operators
+- 🩺 **Real monitoring workflows** for Docker, HTTP, and SSH targets
+
+If you want a quick read: this project demonstrates **backend fundamentals, system thinking, API design, infrastructure awareness, and pragmatic product delivery**.
+
+---
+
+## ✨ What the project does
+
+Cadence lets a user:
+
+- ➕ create monitored servers
+- 📝 edit or delete existing servers
+- 👀 list all servers with their latest status
+- ▶️ trigger a monitoring run on demand
+- 🧾 inspect historical check results per server
+- 🔍 monitor different target types:
+  - `docker`
+  - `http`
+  - `ssh`
+
+The monitoring engine records useful operational signals such as:
+
+- status (`running`, `stopped`, `not_found`, `unreachable`, `error`)
+- HTTP status code
+- response time
+- CPU usage
+- memory usage
+- error message
+
+---
+
+## 🧠 Why this is interesting technically
+
+This is not just a CRUD app.
+
+It combines:
+
+- 📡 **network checks** with `curl`, `ping`, and `ssh`
+- 🐳 **container introspection** with `docker inspect`, `docker stats`, and `docker exec`
+- 🏗️ **service/repository separation**
+- 🧰 **manual routing and dependency wiring** in native PHP
+- 📚 **historical monitoring storage** in MySQL
+- 🖼️ **small frontend UI** that consumes the same API
+
+---
+
+## 🛠️ Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| 👨‍💻 Language | PHP 8.4 |
+| 🌐 Web server | Apache |
+| 🗃️ Database | MySQL 8.4 |
+| 🐳 Dev environment | Docker Compose |
+| 🎨 Frontend | HTML, CSS, JavaScript, jQuery |
+| 🔌 API style | REST |
+| 🧪 Monitoring methods | Docker CLI, HTTP requests, SSH commands |
+
+---
+
+## 🏛️ Architecture at a glance
+
+```mermaid
+flowchart LR
+    UI[🖥️ Frontend Dashboard] --> API[🔌 API Router]
+    API --> CTRL[🎮 Controllers]
+    CTRL --> SVC[🧠 Services]
+    SVC --> REPO[🗄️ Repositories]
+    REPO --> DB[(MySQL)]
+    SVC --> MON[🩺 Monitoring Commands]
+    MON --> DOCKER[🐳 Docker targets]
+    MON --> HTTP[🌍 HTTP targets]
+    MON --> SSH[🔐 SSH targets]
+```
+
+---
+
+## 🚀 Quick start
+
+### 1) Start the stack
 
 ```bash
 docker compose up -d --build
 ```
 
-## Access points
+### 2) Open the app
 
-- Frontend UI: `http://localhost:8080/public/`
-- API base URL: `http://localhost:8080/api`
+- 🖥️ Frontend UI: `http://localhost:8080/public/`
+- 🔌 API base URL: `http://localhost:8080/api`
 
-## API routes
+### 3) Seeded demo targets
 
-- `GET /api/servers`
-- `GET /api/servers/{id}`
-- `POST /api/servers`
-- `PUT /api/servers/{id}`
-- `DELETE /api/servers/{id}`
-- `GET /api/servers/{id}/checks`
-- `POST /api/monitoring/run`
+The database is initialized with two Docker-monitored demo servers:
 
-## Test the API with curl
+- `server_1`
+- `server_2`
 
-Create a server:
+These correspond to the sample nginx containers started by `docker-compose.yml`.
+
+---
+
+## ✅ Core features
+
+- [x] Create, read, update, delete servers
+- [x] Trigger monitoring runs from the API
+- [x] Trigger monitoring runs from CLI
+- [x] Persist check history
+- [x] Show latest status in the UI
+- [x] Monitor Docker containers
+- [x] Monitor HTTP endpoints
+- [x] Monitor SSH-accessible hosts
+
+---
+
+## 🔌 API endpoints
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/servers` | List all servers with latest check metadata |
+| `GET` | `/api/servers/{id}` | Get one server |
+| `POST` | `/api/servers` | Create a server |
+| `PUT` | `/api/servers/{id}` | Update a server |
+| `DELETE` | `/api/servers/{id}` | Delete a server |
+| `GET` | `/api/servers/{id}/checks` | Get monitoring history for one server |
+| `POST` | `/api/monitoring/run` | Execute a monitoring batch |
+
+---
+
+## 📬 Example API usage
+
+### Create an SSH server
 
 ```bash
 curl -X POST http://localhost:8080/api/servers \
@@ -40,19 +156,19 @@ curl -X POST http://localhost:8080/api/servers \
   }'
 ```
 
-List servers:
+### List all servers
 
 ```bash
 curl http://localhost:8080/api/servers
 ```
 
-Get checks for server `1`:
+### Get checks for server `1`
 
 ```bash
 curl http://localhost:8080/api/servers/1/checks
 ```
 
-## Run monitoring from API
+### Trigger monitoring
 
 ```bash
 curl -X POST http://localhost:8080/api/monitoring/run \
@@ -73,33 +189,56 @@ Expected response shape:
 }
 ```
 
-## Run monitoring manually with script
+---
 
-Use the same monitoring service via CLI:
+## 💻 Run monitoring from CLI
+
+The same monitoring service can also be executed from the command line:
 
 ```bash
 docker compose exec php_apache php scripts/monitor_servers.php
 ```
 
-## Stop `server_1` and observe status change
+---
 
-Stop the container:
+## 🧪 Demo scenario for reviewers
+
+Want to see the monitoring logic react to change? Try this:
+
+### Stop one monitored container
 
 ```bash
 docker compose stop server_1
 ```
 
-Run monitoring again (API route):
+### Run monitoring again
 
 ```bash
-curl -X POST http://localhost:8080/api/monitoring/run -H 'Content-Type: application/json' -d '{}'
+curl -X POST http://localhost:8080/api/monitoring/run \
+  -H 'Content-Type: application/json' \
+  -d '{}'
 ```
 
-Then inspect checks for `server_1`:
+### Inspect the check history
 
 ```bash
 curl http://localhost:8080/api/servers/1/checks
 ```
 
-You should see a newer check for `server_1` with a non-running status (for example `stopped` or `not_found`, depending on container state).
+You should see a newer check for `server_1` with a non-running status such as:
+
+- `stopped`
+- `not_found`
+
+depending on the container state.
+
+---
+
+## 👀 Highlights
+
+- 🧩 **No framework dependency**: routing, wiring, and organization are handled manually.
+- 🏗️ **Good separation of concerns**: controllers, services, repositories, and models are split clearly.
+- 🐳 **Infra awareness**: the app interacts with Docker for real monitoring behavior.
+- 📈 **Operational mindset**: checks are not just live; they are stored historically.
+- 🧑‍💻 **Product completeness**: backend API, database, Docker environment, and UI are all included.
 
