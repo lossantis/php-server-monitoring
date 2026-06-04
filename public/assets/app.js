@@ -371,24 +371,10 @@
         });
     }
 
-    function runMonitoringNow() {
-        hideMessage('#runMonitoringMessage');
-
-        return $.ajax({
-            url: API_BASE + '/monitoring/run',
-            method: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({}),
-            dataType: 'json'
-        }).done(function () {
-            showMessage('#runMonitoringMessage', 'success', 'Monitoring triggered. Refreshing server list...');
-            loadServers();
-            if (state.selectedServerId !== null) {
-                loadChecks(state.selectedServerId);
-            }
-        }).fail(function (xhr) {
-            showMessage('#runMonitoringMessage', 'error', apiErrorMessage(xhr, 'Could not trigger monitoring run.'));
-        });
+    function setMonitoringLoading(isLoading) {
+        var $tables = $('#serversTableWrap, #checksTableWrap');
+        $tables.toggleClass('is-loading', isLoading);
+        $tables.attr('aria-busy', isLoading ? 'true' : 'false');
     }
 
     function apiValidationOrError(xhr) {
@@ -457,7 +443,32 @@
         });
 
         $('#runMonitoringBtn').on('click', function () {
-            runMonitoringNow();
+            var $button = $(this);
+            $button.prop('disabled', true);
+            setMonitoringLoading(true);
+
+            $.ajax({
+                url: API_BASE + '/monitoring/run',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({}),
+                dataType: 'json'
+            }).done(function () {
+                showMessage('#runMonitoringMessage', 'success', 'Monitoring triggered. Refreshing server list...');
+                var refreshes = [loadServers()];
+                if (state.selectedServerId !== null) {
+                    refreshes.push(loadChecks(state.selectedServerId));
+                }
+                $.when.apply($, refreshes).always(function () {
+                    setMonitoringLoading(false);
+                    $button.prop('disabled', false);
+                });
+            }).fail(function (xhr) {
+                hideMessage('#runMonitoringMessage');
+                showMessage('#runMonitoringMessage', 'error', apiErrorMessage(xhr, 'Could not trigger monitoring run.'));
+                setMonitoringLoading(false);
+                $button.prop('disabled', false);
+            });
         });
 
         $('#serversTableBody').on('click', '.js-view-checks', function () {

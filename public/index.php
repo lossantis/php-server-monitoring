@@ -26,7 +26,10 @@ declare(strict_types=1);
             </div>
         </div>
         <div id="runMonitoringMessage" class="message" role="status" aria-live="polite"></div>
-        <div class="table-wrap">
+        <div id="serversTableWrap" class="table-wrap">
+            <div class="table-loading" aria-hidden="true">
+                <div class="lds-ring"><div></div><div></div><div></div><div></div></div>
+            </div>
             <table>
                 <thead>
                 <tr>
@@ -136,7 +139,10 @@ declare(strict_types=1);
                 <button type="button" id="refreshChecksBtn" class="btn btn-secondary" disabled>Refresh checks</button>
             </div>
             <p id="checksTitle" class="checks-title">Select a server to view checks.</p>
-            <div class="table-wrap">
+            <div id="checksTableWrap" class="table-wrap">
+                <div class="table-loading" aria-hidden="true">
+                    <div class="lds-ring"><div></div><div></div><div></div><div></div></div>
+                </div>
                 <table>
                     <thead>
                     <tr>

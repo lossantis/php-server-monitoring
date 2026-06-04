@@ -70,6 +70,58 @@ body {
 
 .table-wrap {
 	overflow-x: auto;
+	position: relative;
+}
+
+/* Loading overlay */
+.table-loading {
+	display: none;
+	position: absolute;
+	inset: 0;
+	z-index: 10;
+	align-items: center;
+	justify-content: center;
+	background: rgba(255, 255, 255, 0.65);
+	backdrop-filter: blur(1px);
+}
+
+.table-wrap.is-loading .table-loading {
+	display: flex;
+}
+
+/* lds-ring spinner */
+.lds-ring,
+.lds-ring div {
+	box-sizing: border-box;
+}
+
+.lds-ring {
+	display: inline-block;
+	position: relative;
+	width: 64px;
+	height: 64px;
+	color: #2563eb;
+}
+
+.lds-ring div {
+	display: block;
+	position: absolute;
+	width: 52px;
+	height: 52px;
+	margin: 6px;
+	border: 6px solid currentColor;
+	border-radius: 50%;
+	animation: lds-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+	border-color: currentColor transparent transparent transparent;
+}
+
+.lds-ring div:nth-child(1) { animation-delay: -0.45s; }
+.lds-ring div:nth-child(2) { animation-delay: -0.3s; }
+.lds-ring div:nth-child(3) { animation-delay: -0.15s; }
+
+@keyframes lds-ring {
+	0%   { transform: rotate(0deg); }
+	100% { transform: rotate(360deg); }
 }
 
 table {
