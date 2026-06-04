@@ -7,13 +7,13 @@ declare(strict_types=1);
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cadence Monitoring</title>
+    <title>System Monitoring</title>
     <link rel="stylesheet" href="/public/assets/style.css">
 </head>
 <body>
 <div class="container">
     <header class="page-header">
-        <h1>Cadence Monitoring</h1>
+        <h1>System Monitoring</h1>
         <p>Manage servers and view monitoring history.</p>
     </header>
 
@@ -39,6 +39,7 @@ declare(strict_types=1);
                     <th>Target</th>
                     <th>Web Server</th>
                     <th>Active</th>
+                    <th>CPU/Memory</th>
                     <th>Latest Status</th>
                     <th>Last Checked</th>
                     <th>Actions</th>
@@ -46,7 +47,7 @@ declare(strict_types=1);
                 </thead>
                 <tbody id="serversTableBody">
                 <tr>
-                    <td colspan="9" class="empty">Loading servers...</td>
+                    <td colspan="10" class="empty">Loading servers...</td>
                 </tr>
                 </tbody>
             </table>
@@ -123,6 +124,13 @@ declare(strict_types=1);
                     <label>
                         <input type="checkbox" id="is_active" name="is_active" checked>
                         Is active
+                    </label>
+                </div>
+
+                <div class="form-row checkbox-row">
+                    <label>
+                        <input type="checkbox" id="monitor_usage" name="monitor_usage">
+                        Monitor CPU/Memory usage
                     </label>
                 </div>
 

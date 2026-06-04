@@ -66,7 +66,8 @@ final class ServerRepository
                 docker_container_name,
                 url,
                 web_server_type,
-                is_active
+                is_active,
+                monitor_usage
             ) VALUES (
                 :name,
                 :description,
@@ -78,7 +79,8 @@ final class ServerRepository
                 :docker_container_name,
                 :url,
                 :web_server_type,
-                :is_active
+                :is_active,
+                :monitor_usage
             )
         SQL;
 
@@ -102,7 +104,8 @@ final class ServerRepository
                 docker_container_name = :docker_container_name,
                 url = :url,
                 web_server_type = :web_server_type,
-                is_active = :is_active
+                is_active = :is_active,
+                monitor_usage = :monitor_usage
             WHERE id = :id
         SQL;
 
@@ -141,6 +144,7 @@ final class ServerRepository
             'url' => $server->url,
             'web_server_type' => $server->webServerType,
             'is_active' => $server->isActive ? 1 : 0,
+            'monitor_usage' => $server->monitorUsage ? 1 : 0,
         ];
     }
 }

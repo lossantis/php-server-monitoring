@@ -17,12 +17,14 @@ final class ServerService
 
     public function listServers(): array
     {
-        return $this->serverRepository->findAllWithLastCheck();
+        return array_map(fn (array $server): array => $this->normalizeServerRow($server), $this->serverRepository->findAllWithLastCheck());
     }
 
     public function getServer(int $id): ?array
     {
-        return $this->serverRepository->findById($id);
+        $server = $this->serverRepository->findById($id);
+
+        return $server === null ? null : $this->normalizeServerRow($server);
     }
 
     public function createServer(array $input): array
@@ -35,7 +37,9 @@ final class ServerService
         $server = $this->buildServer($input);
         $newId = $this->serverRepository->insert($server);
 
-        return ['server' => $this->serverRepository->findById($newId)];
+        $server = $this->serverRepository->findById($newId);
+
+        return ['server' => $server === null ? null : $this->normalizeServerRow($server)];
     }
 
     public function updateServer(int $id, array $input): array
@@ -53,7 +57,9 @@ final class ServerService
         $server = $this->buildServer($input, $id);
         $this->serverRepository->update($server);
 
-        return ['server' => $this->serverRepository->findById($id)];
+        $server = $this->serverRepository->findById($id);
+
+        return ['server' => $server === null ? null : $this->normalizeServerRow($server)];
     }
 
     public function deleteServer(int $id): bool
@@ -118,8 +124,14 @@ final class ServerService
             dockerContainerName: $connectionType === 'docker' ? $this->nullableString($input['docker_container_name'] ?? null) : null,
             url: $connectionType === 'http' ? $this->nullableString($input['url'] ?? null) : null,
             webServerType: $this->nullableString($input['web_server_type'] ?? null),
-            isActive: (bool) ($input['is_active'] ?? true)
+            isActive: (bool) ($input['is_active'] ?? true),
+            monitorUsage: $this->isEnabledFlag($input['monitor_usage'] ?? 0)
         );
+    }
+
+    private function isEnabledFlag(mixed $value): bool
+    {
+        return (int) $value === 1;
     }
 
     private function nullableString(mixed $value): ?string
@@ -140,6 +152,19 @@ final class ServerService
         }
 
         return (int) $value;
+    }
+
+    private function normalizeServerRow(array $server): array
+    {
+        if (array_key_exists('is_active', $server)) {
+            $server['is_active'] = (int) $server['is_active'] === 1 ? 1 : 0;
+        }
+
+        if (array_key_exists('monitor_usage', $server)) {
+            $server['monitor_usage'] = (int) $server['monitor_usage'] === 1 ? 1 : 0;
+        }
+
+        return $server;
     }
 }
 

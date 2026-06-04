@@ -19,7 +19,7 @@ If you want a quick read: this project demonstrates **backend fundamentals, syst
 
 ## ✨ What the project does
 
-Cadence lets a user:
+System monitoring lets a user:
 
 - ➕ create monitored servers
 - 📝 edit or delete existing servers
@@ -39,6 +39,13 @@ The monitoring engine records useful operational signals such as:
 - CPU usage
 - memory usage
 - error message
+
+Server inclusion and usage-metrics collection are configured independently:
+
+- `is_active` defines whether the server is included in the monitoring process.
+- `monitor_usage` defines whether CPU and memory usage should be collected for that server.
+
+This supports the requirement that all active servers are checked for availability, while only selected servers collect CPU/memory metrics.
 
 ---
 
@@ -70,6 +77,45 @@ It combines:
 | 🧪 Monitoring methods | Docker CLI, HTTP requests, SSH commands |
 
 ---
+
+## ER Diagram
+
+```mermaid
+erDiagram
+  SERVERS ||--o{ SERVER_CHECKS : has
+
+  SERVERS {
+    int id PK
+    varchar name
+    enum connection_type
+    varchar host
+    varchar ip_address
+    int port
+    varchar docker_container_name
+    varchar ssh_user
+    int ssh_port
+    varchar web_server_type
+    boolean monitor_usage
+    boolean is_active
+    datetime created_at
+    datetime updated_at
+  }
+
+  SERVER_CHECKS {
+    int id PK
+    int server_id FK
+    enum status
+    int http_status_code
+    decimal response_time_ms
+    decimal cpu_usage_percent
+    decimal memory_usage_percent
+    text error_message
+    datetime checked_at
+  }
+  ```
+
+---
+
 
 ## 🏛️ Architecture at a glance
 
@@ -109,8 +155,15 @@ ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server_monitor -N ""
 ### 2) Start or reset the stack
 
 ```bash
-docker compose down -v
-docker compose up -d --build
+./scripts/reset_environment.sh
+```
+
+The reset script performs a clean local rebuild: it removes project containers, local project images, orphan containers, project volumes/database data, and `vendor/`, then rebuilds images without cache and runs `composer install` from zero.
+
+If you also want to remove `composer.lock`, run:
+
+```bash
+REMOVE_COMPOSER_LOCK=1 ./scripts/reset_environment.sh
 ```
 
 ### 3) Open the app
@@ -179,7 +232,9 @@ curl -X POST http://localhost:8080/api/servers \
     "ip_address": "10.0.0.5",
     "ssh_user": "ubuntu",
     "ssh_port": 22,
-    "web_server_type": "nginx"
+    "web_server_type": "nginx",
+    "is_active": 1,
+    "monitor_usage": 1
   }'
 ```
 

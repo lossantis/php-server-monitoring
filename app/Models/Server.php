@@ -18,7 +18,8 @@ final class Server
         public ?string $dockerContainerName,
         public ?string $url,
         public ?string $webServerType,
-        public bool $isActive
+        public bool $isActive,
+        public bool $monitorUsage
     ) {
     }
 
@@ -37,6 +38,7 @@ final class Server
             'url' => $this->url,
             'web_server_type' => $this->webServerType,
             'is_active' => $this->isActive ? 1 : 0,
+            'monitor_usage' => $this->monitorUsage ? 1 : 0,
         ];
     }
 }

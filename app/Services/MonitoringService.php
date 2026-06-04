@@ -61,6 +61,7 @@ final class MonitoringService
     {
         $serverId = (int) ($server['id'] ?? 0);
         $connectionType = (string) ($server['connection_type'] ?? '');
+        $monitorUsage = $this->isUsageMonitoringEnabled($server);
 
         if ($serverId <= 0) {
             throw new \RuntimeException('Invalid server id.');
@@ -68,8 +69,8 @@ final class MonitoringService
 
         return match ($connectionType) {
             'http' => $this->monitorHttpServer($serverId, $server),
-            'docker' => $this->monitorDockerServer($serverId, $server),
-            'ssh' => $this->monitorSshServer($serverId, $server),
+            'docker' => $this->monitorDockerServer($serverId, $server, $monitorUsage),
+            'ssh' => $this->monitorSshServer($serverId, $server, $monitorUsage),
             default => $this->buildErrorCheck($serverId, 'Unsupported connection type: ' . $connectionType),
         };
     }
@@ -170,7 +171,7 @@ final class MonitoringService
         );
     }
 
-    private function monitorDockerServer(int $serverId, array $server): ServerCheck
+    private function monitorDockerServer(int $serverId, array $server, bool $monitorUsage): ServerCheck
     {
         $containerName = trim((string) ($server['docker_container_name'] ?? ''));
         if ($containerName === '') {
@@ -234,6 +235,37 @@ final class MonitoringService
             );
         }
 
+        $processExitCode = 1;
+        $this->runCommand(
+            sprintf(
+                'docker exec %s sh -c %s 2>&1',
+                escapeshellarg($containerName),
+                escapeshellarg("pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null")
+            ),
+            $processExitCode
+        );
+
+        if ($processExitCode !== 0 && $processExitCode !== 1) {
+            return $this->buildErrorCheck($serverId, 'Could not inspect web process inside container.', true);
+        }
+
+        $webProcessRunning = $processExitCode === 0;
+
+        if (!$monitorUsage) {
+            return new ServerCheck(
+                id: null,
+                serverId: $serverId,
+                isOnline: true,
+                webProcessRunning: $webProcessRunning,
+                cpuUsage: null,
+                memoryUsage: null,
+                httpStatusCode: null,
+                responseTimeMs: null,
+                status: $webProcessRunning ? self::STATUS_RUNNING : self::STATUS_STOPPED,
+                errorMessage: null
+            );
+        }
+
         $statsExitCode = 1;
         $statsOutput = $this->runCommand(
             sprintf(
@@ -256,22 +288,6 @@ final class MonitoringService
             return $this->buildErrorCheck($serverId, 'Could not parse docker CPU or memory usage.', true);
         }
 
-        $processExitCode = 1;
-        $this->runCommand(
-            sprintf(
-                'docker exec %s sh -c %s 2>&1',
-                escapeshellarg($containerName),
-                escapeshellarg("pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null")
-            ),
-            $processExitCode
-        );
-
-        if ($processExitCode !== 0 && $processExitCode !== 1) {
-            return $this->buildErrorCheck($serverId, 'Could not inspect web process inside container.', true);
-        }
-
-        $webProcessRunning = $processExitCode === 0;
-
         return new ServerCheck(
             id: null,
             serverId: $serverId,
@@ -286,7 +302,7 @@ final class MonitoringService
         );
     }
 
-    private function monitorSshServer(int $serverId, array $server): ServerCheck
+    private function monitorSshServer(int $serverId, array $server, bool $monitorUsage): ServerCheck
     {
         $host = trim((string) ($server['ip_address'] ?? $server['hostname'] ?? ''));
         if ($host === '') {
@@ -349,6 +365,23 @@ final class MonitoringService
             return $this->buildErrorCheck($serverId, 'Unexpected SSH response while checking web process.', true);
         }
 
+        $webProcessRunning = $webProcessExitCode === 0;
+
+        if (!$monitorUsage) {
+            return new ServerCheck(
+                id: null,
+                serverId: $serverId,
+                isOnline: true,
+                webProcessRunning: $webProcessRunning,
+                cpuUsage: null,
+                memoryUsage: null,
+                httpStatusCode: null,
+                responseTimeMs: null,
+                status: $webProcessRunning ? self::STATUS_RUNNING : self::STATUS_STOPPED,
+                errorMessage: null
+            );
+        }
+
         $cpuExitCode = 1;
         $cpuOutput = $this->runCommand(
             $this->sshCommand($sshTarget, $sshPort, 'LC_ALL=C top -bn1 | grep -m 1 -E "Cpu\\(s\\)|%Cpu"'),
@@ -398,8 +431,6 @@ final class MonitoringService
             return $this->buildErrorCheck($serverId, 'Could not parse SSH CPU or memory usage.', true);
         }
 
-        $webProcessRunning = $webProcessExitCode === 0;
-
         return new ServerCheck(
             id: null,
             serverId: $serverId,
@@ -419,6 +450,11 @@ final class MonitoringService
         $sshUser = trim((string) ($server['ssh_user'] ?? ''));
 
         return $sshUser === '' ? $host : sprintf('%s@%s', $sshUser, $host);
+    }
+
+    private function isUsageMonitoringEnabled(array $server): bool
+    {
+        return (int) ($server['monitor_usage'] ?? 0) === 1;
     }
 
     private function sshCommand(string $target, int $port, string $remoteCommand): string

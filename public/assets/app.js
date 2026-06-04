@@ -96,7 +96,7 @@
         var $tbody = $('#serversTableBody');
 
         if (state.servers.length === 0) {
-            $tbody.html('<tr><td colspan="9" class="empty">No servers found.</td></tr>');
+            $tbody.html('<tr><td colspan="10" class="empty">No servers found.</td></tr>');
             return;
         }
 
@@ -104,6 +104,7 @@
         $.each(state.servers, function (_, server) {
             var latestStatus = server.last_check_status || server.status;
             var activeText = Number(server.is_active) === 1 ? 'Yes' : 'No';
+            var monitorUsageText = Number(server.monitor_usage) === 1 ? 'Enabled' : 'Disabled';
 
             html += '<tr>' +
                 '<td>' + escapeHtml(server.id) + '</td>' +
@@ -112,6 +113,7 @@
                 '<td>' + escapeHtml(serverTarget(server)) + '</td>' +
                 '<td>' + escapeHtml(server.web_server_type || '-') + '</td>' +
                 '<td>' + activeText + '</td>' +
+                '<td>' + monitorUsageText + '</td>' +
                 '<td>' + statusBadge(latestStatus) + '</td>' +
                 '<td>' + escapeHtml(formatDate(server.last_checked_at)) + '</td>' +
                 '<td>' +
@@ -210,6 +212,7 @@
         $('#serverId').val('');
         $('#connection_type').val('ssh');
         $('#is_active').prop('checked', true);
+        $('#monitor_usage').prop('checked', false);
         state.editingServerId = null;
         setFormMode(false);
         hideMessage('#formMessage');
@@ -232,7 +235,8 @@
             docker_container_name: $('#docker_container_name').val().trim(),
             url: $('#url').val().trim(),
             web_server_type: $('#web_server_type').val().trim(),
-            is_active: $('#is_active').is(':checked')
+            is_active: $('#is_active').is(':checked'),
+            monitor_usage: $('#monitor_usage').is(':checked') ? 1 : 0
         };
 
         // Send null instead of empty strings so backend stores clean nullable fields.
@@ -304,6 +308,7 @@
             $('#url').val(server.url || '');
             $('#web_server_type').val(server.web_server_type || '');
             $('#is_active').prop('checked', Number(server.is_active) === 1);
+            $('#monitor_usage').prop('checked', Number(server.monitor_usage) === 1);
 
             setFormMode(true);
             updateConnectionFields();

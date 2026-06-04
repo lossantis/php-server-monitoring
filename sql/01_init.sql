@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS servers (
   url VARCHAR(2083) NULL,
   web_server_type VARCHAR(50) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
+  monitor_usage TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_servers_name (name),
@@ -57,7 +58,8 @@ INSERT INTO servers (
   docker_container_name,
   url,
   web_server_type,
-  is_active
+  is_active,
+  monitor_usage
 ) VALUES
   (
     'server_1',
@@ -70,6 +72,7 @@ INSERT INTO servers (
     'server_1',
     'http://server_1',
     'nginx',
+    1,
     1
   ),
   (
@@ -83,6 +86,7 @@ INSERT INTO servers (
     'server_2',
     'http://server_2',
     'nginx',
+    1,
     1
   ),
   (
@@ -96,6 +100,7 @@ INSERT INTO servers (
     NULL,
     'http://server_3',
     'nginx',
+    1,
     1
   ),
   (
@@ -109,7 +114,8 @@ INSERT INTO servers (
     NULL,
     'http://server_4',
     'nginx',
-    1
+    1,
+    0
   ),
   (
     'Server 5 SSH',
@@ -122,6 +128,7 @@ INSERT INTO servers (
     NULL,
     'http://server_5',
     'nginx',
+    1,
     1
   ),
   (
@@ -135,7 +142,8 @@ INSERT INTO servers (
     NULL,
     'http://server_5',
     'nginx',
-    1
+    1,
+    0
   )
 ON DUPLICATE KEY UPDATE
   description = VALUES(description),
@@ -148,5 +156,6 @@ ON DUPLICATE KEY UPDATE
   url = VALUES(url),
   web_server_type = VALUES(web_server_type),
   is_active = VALUES(is_active),
+  monitor_usage = VALUES(monitor_usage),
   updated_at = CURRENT_TIMESTAMP;
 
