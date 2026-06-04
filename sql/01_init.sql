@@ -84,6 +84,58 @@ INSERT INTO servers (
     'http://server_2',
     'nginx',
     1
+  ),
+  (
+    'Server 3 SSH',
+    'Local SSH-monitored nginx target',
+    'server_3',
+    'server_3',
+    'ssh',
+    'monitor',
+    22,
+    NULL,
+    'http://server_3',
+    'nginx',
+    1
+  ),
+  (
+    'Server 4 HTTP',
+    'Local HTTP-monitored nginx target',
+    'server_4',
+    'server_4',
+    'http',
+    'monitor',
+    22,
+    NULL,
+    'http://server_4',
+    'nginx',
+    1
+  ),
+  (
+    'Server 5 SSH',
+    'Local SSH-monitored nginx target',
+    'server_5',
+    'server_5',
+    'ssh',
+    'monitor',
+    22,
+    NULL,
+    'http://server_5',
+    'nginx',
+    1
+  ),
+  (
+    'Server 5 HTTP',
+    'Local HTTP-monitored nginx target',
+    'server_5',
+    'server_5',
+    'http',
+    'monitor',
+    22,
+    NULL,
+    'http://server_5',
+    'nginx',
+    1
   )
 ON DUPLICATE KEY UPDATE
   description = VALUES(description),

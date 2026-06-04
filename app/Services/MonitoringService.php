@@ -261,7 +261,7 @@ final class MonitoringService
             sprintf(
                 'docker exec %s sh -c %s 2>&1',
                 escapeshellarg($containerName),
-                escapeshellarg("pgrep -f '(^|/)nginx([[:space:]]|$)|(^|/)apache2([[:space:]]|$)|(^|/)httpd([[:space:]]|$)' >/dev/null")
+                escapeshellarg("pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null")
             ),
             $processExitCode
         );
@@ -325,7 +325,7 @@ final class MonitoringService
             $this->sshCommand(
                 $sshTarget,
                 $sshPort,
-                "pgrep -f '(^|/)nginx([[:space:]]|$)|(^|/)apache2([[:space:]]|$)|(^|/)httpd([[:space:]]|$)' >/dev/null"
+                "pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null"
             ),
             $webProcessExitCode
         );
@@ -423,12 +423,41 @@ final class MonitoringService
 
     private function sshCommand(string $target, int $port, string $remoteCommand): string
     {
+        $identityOption = $this->sshIdentityOption();
+
         return sprintf(
-            'ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p %d %s %s 2>&1',
+            'ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR%s -p %d %s %s 2>&1',
+            $identityOption,
             $port,
             escapeshellarg($target),
             escapeshellarg($remoteCommand)
         );
+    }
+
+    private function sshIdentityOption(): string
+    {
+        $configuredPath = trim((string) getenv('MONITORING_SSH_KEY_PATH'));
+        $defaultPath = '/opt/monitoring-ssh/server_monitor';
+        $sourcePath = $configuredPath !== '' ? $configuredPath : $defaultPath;
+
+        if (!is_file($sourcePath) || !is_readable($sourcePath)) {
+            return '';
+        }
+
+        $identityPath = '/tmp/monitoring_server_monitor_key';
+        $keyContents = @file_get_contents($sourcePath);
+
+        if ($keyContents === false || @file_put_contents($identityPath, $keyContents) === false) {
+            return '';
+        }
+
+        @chmod($identityPath, 0600);
+
+        if (!is_file($identityPath) || !is_readable($identityPath)) {
+            return '';
+        }
+
+        return ' -i ' . escapeshellarg($identityPath);
     }
 
     private function cpuUsageFromTopOutput(string $output): ?float

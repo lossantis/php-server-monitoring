@@ -6,6 +6,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
         git \
+        iputils-ping \
+        openssh-client \
         unzip \
         libzip-dev \
     && docker-php-ext-install pdo_mysql mysqli zip \

@@ -90,25 +90,52 @@ flowchart LR
 
 ## 🚀 Quick start
 
-### 1) Start the stack
+Docker is used here to simulate on-premises web servers locally for development and testing.
+
+### 1) Generate local development SSH keys
+
+The `docker/ssh-keys` folder is for local demo/development only.
+
+- Keep private keys out of Git.
+- This project ignores generated keys with `.gitignore`.
+- Production deployments should use a safer secret strategy (Docker secrets, CI/CD secrets, SSH agent forwarding, Vault/secret managers, or secure mounted volumes).
 
 ```bash
+mkdir -p docker/ssh-keys
+touch docker/ssh-keys/.gitkeep
+ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server_monitor -N ""
+```
+
+### 2) Start or reset the stack
+
+```bash
+docker compose down -v
 docker compose up -d --build
 ```
 
-### 2) Open the app
+### 3) Open the app
 
 - 🖥️ Frontend UI: `http://localhost:8080/public/`
 - 🔌 API base URL: `http://localhost:8080/api`
 
-### 3) Seeded demo targets
+### 4) Seeded demo targets
 
-The database is initialized with two Docker-monitored demo servers:
+Current seeded monitoring records:
 
-- `server_1`
-- `server_2`
+- `Server 3 SSH` -> `server_3` monitored via `ssh`
+- `Server 4 HTTP` -> `server_4` monitored via `http`
+- `Server 5 SSH` -> `server_5` monitored via `ssh`
+- `Server 5 HTTP` -> `server_5` monitored via `http`
 
-These correspond to the sample nginx containers started by `docker-compose.yml`.
+`server_5` is intentionally duplicated in the database with one SSH record and one HTTP record.
+
+At the infrastructure level, `server_3`, `server_4`, and `server_5` each support both HTTP and SSH.
+
+Exposed local test ports:
+
+- `server_3`: HTTP `localhost:8083`, SSH `localhost:2223`
+- `server_4`: HTTP `localhost:8084`, SSH `localhost:2224`
+- `server_5`: HTTP `localhost:8085`, SSH `localhost:2225`
 
 ---
 
@@ -182,8 +209,8 @@ Expected response shape:
 {
   "message": "Monitoring run completed.",
   "summary": {
-    "total_checked": 2,
-    "success_count": 2,
+    "total_checked": 6,
+    "success_count": 6,
     "error_count": 0
   }
 }
@@ -197,6 +224,33 @@ The same monitoring service can also be executed from the command line:
 
 ```bash
 docker compose exec php_apache php scripts/monitor_servers.php
+```
+
+---
+
+## 🧪 Local testing commands
+
+### API
+
+```bash
+curl http://localhost:8080/api/servers
+curl -X POST http://localhost:8080/api/monitoring/run
+```
+
+### HTTP access to simulated servers
+
+```bash
+curl http://localhost:8083
+curl http://localhost:8084
+curl http://localhost:8085
+```
+
+### SSH access to simulated servers
+
+```bash
+ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2223
+ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2224
+ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2225
 ```
 
 ---

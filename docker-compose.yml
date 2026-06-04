@@ -32,11 +32,17 @@ services:
       - mysql
       - server_1
       - server_2
+      - server_3
+      - server_4
+      - server_5
+    environment:
+      MONITORING_SSH_KEY_PATH: /opt/monitoring-ssh/server_monitor
     ports:
       - "8080:80"
     volumes:
       - ./:/var/www/html
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./docker/ssh-keys:/opt/monitoring-ssh:ro
     networks:
       - monitoring_net
 
@@ -57,6 +63,51 @@ services:
     restart: unless-stopped
     expose:
       - "80"
+    networks:
+      - monitoring_net
+
+  server_3:
+    build:
+      context: .
+      dockerfile: docker/ssh-nginx/Dockerfile
+    container_name: server_3
+    hostname: server_3
+    restart: unless-stopped
+    ports:
+      - "8083:80"
+      - "2223:22"
+    volumes:
+      - ./docker/ssh-keys:/run/keys:ro
+    networks:
+      - monitoring_net
+
+  server_4:
+    build:
+      context: .
+      dockerfile: docker/ssh-nginx/Dockerfile
+    container_name: server_4
+    hostname: server_4
+    restart: unless-stopped
+    ports:
+      - "8084:80"
+      - "2224:22"
+    volumes:
+      - ./docker/ssh-keys:/run/keys:ro
+    networks:
+      - monitoring_net
+
+  server_5:
+    build:
+      context: .
+      dockerfile: docker/ssh-nginx/Dockerfile
+    container_name: server_5
+    hostname: server_5
+    restart: unless-stopped
+    ports:
+      - "8085:80"
+      - "2225:22"
+    volumes:
+      - ./docker/ssh-keys:/run/keys:ro
     networks:
       - monitoring_net
 

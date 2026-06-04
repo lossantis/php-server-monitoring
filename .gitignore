@@ -97,3 +97,7 @@ dist/
 docker-compose.override.yml
 docker-compose.local.yml
 
+# --- Local dev SSH keys ---
+docker/ssh-keys/*
+!docker/ssh-keys/.gitkeep
+
