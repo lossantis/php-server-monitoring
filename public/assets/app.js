@@ -158,11 +158,11 @@
     function updateConnectionFields() {
         var type = $('#connection_type').val();
 
-        $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_docker_container_name, #group_url, #group_web_server_type')
+        $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_key_path, #group_docker_container_name, #group_url, #group_web_server_type')
             .addClass('hidden');
 
         if (type === 'ssh') {
-            $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_web_server_type').removeClass('hidden');
+            $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_key_path, #group_web_server_type').removeClass('hidden');
             return;
         }
 
@@ -178,7 +178,7 @@
 
     function clearIrrelevantFields(type) {
         if (type !== 'ssh') {
-            $('#hostname, #ip_address, #ssh_user, #ssh_port').val('');
+            $('#hostname, #ip_address, #ssh_user, #ssh_port, #ssh_key_path').val('');
         }
 
         if (type !== 'docker') {
@@ -232,6 +232,7 @@
             connection_type: type,
             ssh_user: $('#ssh_user').val().trim(),
             ssh_port: sshPortValue ? Number(sshPortValue) : null,
+            ssh_key_path: $('#ssh_key_path').val().trim(),
             docker_container_name: $('#docker_container_name').val().trim(),
             url: $('#url').val().trim(),
             web_server_type: $('#web_server_type').val().trim(),
@@ -250,6 +251,7 @@
             payload.ip_address = null;
             payload.ssh_user = null;
             payload.ssh_port = null;
+            payload.ssh_key_path = null;
             if (payload.connection_type !== 'docker') {
                 payload.hostname = null;
             }
@@ -304,6 +306,7 @@
             $('#ip_address').val(server.ip_address || '');
             $('#ssh_user').val(server.ssh_user || '');
             $('#ssh_port').val(server.ssh_port || '');
+            $('#ssh_key_path').val(server.ssh_key_path || '');
             $('#docker_container_name').val(server.docker_container_name || '');
             $('#url').val(server.url || '');
             $('#web_server_type').val(server.web_server_type || '');

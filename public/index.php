@@ -105,6 +105,11 @@ declare(strict_types=1);
                     <input type="number" id="ssh_port" name="ssh_port" min="1" max="65535" placeholder="22">
                 </div>
 
+                <div id="group_ssh_key_path" class="form-row form-group-ssh">
+                    <label for="ssh_key_path">SSH Key Path (optional)</label>
+                    <input type="text" id="ssh_key_path" name="ssh_key_path" placeholder="/opt/monitoring-ssh/external_server_a">
+                </div>
+
                 <div id="group_docker_container_name" class="form-row form-group-docker">
                     <label for="docker_container_name">Docker Container Name</label>
                     <input type="text" id="docker_container_name" name="docker_container_name">

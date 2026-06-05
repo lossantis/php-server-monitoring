@@ -121,6 +121,7 @@ final class ServerService
             connectionType: $connectionType,
             sshUser: $connectionType === 'ssh' ? $this->nullableString($input['ssh_user'] ?? null) : null,
             sshPort: $connectionType === 'ssh' ? $this->nullableInt($input['ssh_port'] ?? null) : null,
+            sshKeyPath: $connectionType === 'ssh' ? $this->nullableString($input['ssh_key_path'] ?? null) : null,
             dockerContainerName: $connectionType === 'docker' ? $this->nullableString($input['docker_container_name'] ?? null) : null,
             url: $connectionType === 'http' ? $this->nullableString($input['url'] ?? null) : null,
             webServerType: $this->nullableString($input['web_server_type'] ?? null),

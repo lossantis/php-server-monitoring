@@ -341,7 +341,8 @@ final class MonitoringService
             $this->sshCommand(
                 $sshTarget,
                 $sshPort,
-                "pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null"
+                "pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null",
+                $server
             ),
             $webProcessExitCode
         );
@@ -384,7 +385,7 @@ final class MonitoringService
 
         $cpuExitCode = 1;
         $cpuOutput = $this->runCommand(
-            $this->sshCommand($sshTarget, $sshPort, 'LC_ALL=C top -bn1 | grep -m 1 -E "Cpu\\(s\\)|%Cpu"'),
+            $this->sshCommand($sshTarget, $sshPort, 'LC_ALL=C top -bn1 | grep -m 1 -E "Cpu\\(s\\)|%Cpu"', $server),
             $cpuExitCode
         );
 
@@ -405,7 +406,7 @@ final class MonitoringService
 
         $memoryExitCode = 1;
         $memoryOutput = $this->runCommand(
-            $this->sshCommand($sshTarget, $sshPort, 'free -m | awk \'/Mem:/ {print $3 "|" $2}\''),
+            $this->sshCommand($sshTarget, $sshPort, 'free -m | awk \'/Mem:/ {print $3 "|" $2}\'', $server),
             $memoryExitCode
         );
 
@@ -457,9 +458,9 @@ final class MonitoringService
         return (int) ($server['monitor_usage'] ?? 0) === 1;
     }
 
-    private function sshCommand(string $target, int $port, string $remoteCommand): string
+    private function sshCommand(string $target, int $port, string $remoteCommand, array $server): string
     {
-        $identityOption = $this->sshIdentityOption();
+        $identityOption = $this->sshIdentityOption($server);
 
         return sprintf(
             'ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR%s -p %d %s %s 2>&1',
@@ -470,27 +471,27 @@ final class MonitoringService
         );
     }
 
-    private function sshIdentityOption(): string
+    private function sshIdentityOption(array $server): string
     {
-        $configuredPath = trim((string) getenv('MONITORING_SSH_KEY_PATH'));
-        $defaultPath = '/opt/monitoring-ssh/server_monitor';
-        $sourcePath = $configuredPath !== '' ? $configuredPath : $defaultPath;
+        $configuredPath = null;
 
-        if (!is_file($sourcePath) || !is_readable($sourcePath)) {
+        if (!empty($server['ssh_key_path'])) {
+            $configuredPath = $server['ssh_key_path'];
+        } elseif (getenv('MONITORING_SSH_KEY_PATH')) {
+            $configuredPath = getenv('MONITORING_SSH_KEY_PATH');
+        } else {
+            $configuredPath = '/opt/monitoring-ssh/server_monitor';
+        }
+
+        if (!is_readable($configuredPath)) {
             return '';
         }
 
-        $identityPath = '/tmp/monitoring_server_monitor_key';
-        $keyContents = @file_get_contents($sourcePath);
+        $identityPath = '/tmp/monitoring_' . md5($configuredPath) . '_key';
 
-        if ($keyContents === false || @file_put_contents($identityPath, $keyContents) === false) {
-            return '';
-        }
-
-        @chmod($identityPath, 0600);
-
-        if (!is_file($identityPath) || !is_readable($identityPath)) {
-            return '';
+        if (!file_exists($identityPath)) {
+            copy($configuredPath, $identityPath);
+            chmod($identityPath, 0600);
         }
 
         return ' -i ' . escapeshellarg($identityPath);

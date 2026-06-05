@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS servers (
   connection_type ENUM('ssh', 'docker', 'http') NOT NULL,
   ssh_user VARCHAR(100) NULL,
   ssh_port SMALLINT UNSIGNED NULL,
+  ssh_key_path VARCHAR(255) NULL,
   docker_container_name VARCHAR(128) NULL,
   url VARCHAR(2083) NULL,
   web_server_type VARCHAR(50) NULL,
@@ -145,13 +146,14 @@ INSERT INTO servers (
     1,
     0
   )
-ON DUPLICATE KEY UPDATE
+ ON DUPLICATE KEY UPDATE
   description = VALUES(description),
   hostname = VALUES(hostname),
   ip_address = VALUES(ip_address),
   connection_type = VALUES(connection_type),
   ssh_user = VALUES(ssh_user),
   ssh_port = VALUES(ssh_port),
+  ssh_key_path = VALUES(ssh_key_path),
   docker_container_name = VALUES(docker_container_name),
   url = VALUES(url),
   web_server_type = VALUES(web_server_type),

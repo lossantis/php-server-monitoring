@@ -106,6 +106,7 @@ erDiagram
         ENUM connection_type
         VARCHAR ssh_user
         SMALLINT ssh_port
+        VARCHAR ssh_key_path
         VARCHAR docker_container_name
         VARCHAR url
         VARCHAR web_server_type
@@ -142,6 +143,7 @@ erDiagram
 | `connection_type` | Monitoring strategy: `ssh`, `docker`, or `http` |
 | `ssh_user` | SSH username when the server is monitored over SSH |
 | `ssh_port` | SSH port when the server is monitored over SSH |
+| `ssh_key_path` | Optional per-server SSH private key path inside the container (e.g., `/opt/monitoring-ssh/external_server_a`). Falls back to `MONITORING_SSH_KEY_PATH` environment variable or default `/opt/monitoring-ssh/server_monitor` |
 | `docker_container_name` | Docker container name when monitored through Docker |
 | `url` | HTTP endpoint used for availability checks |
 | `web_server_type` | Expected web server process, for example `nginx`, `apache2`, or `httpd` |
@@ -394,6 +396,27 @@ mkdir -p docker/ssh-keys
 touch docker/ssh-keys/.gitkeep
 ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server_monitor -N ""
 ```
+
+#### Multiple SSH Keys per Server
+
+You can configure different SSH keys for different monitored servers:
+
+```bash
+# Create additional keys for external servers
+ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/external_server_a -N ""
+ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/external_server_b -N ""
+```
+
+Then reference them when creating/editing servers in the dashboard or API with the **SSH Key Path** field:
+
+- `external_server_a` → path: `/opt/monitoring-ssh/external_server_a`
+- `external_server_b` → path: `/opt/monitoring-ssh/external_server_b`
+- default/fallback → path: `/opt/monitoring-ssh/server_monitor` (or via `MONITORING_SSH_KEY_PATH` env var)
+
+The monitoring system automatically:
+- Selects the per-server key if configured
+- Falls back to `MONITORING_SSH_KEY_PATH` environment variable if set
+- Uses the default global key `/opt/monitoring-ssh/server_monitor` as final fallback
 
 ### 🐳 2) Start or reset the stack
 
