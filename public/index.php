@@ -105,9 +105,21 @@ declare(strict_types=1);
                     <input type="number" id="ssh_port" name="ssh_port" min="1" max="65535" placeholder="22">
                 </div>
 
+                <div id="group_ssh_private_key" class="form-row form-group-ssh">
+                    <label for="ssh_private_key">SSH Private Key</label>
+                    <textarea id="ssh_private_key" name="ssh_private_key" rows="8" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+                    <p class="form-help">The private key will be saved as a file in the monitoring container. It will not be stored in the database or shown again.</p>
+                </div>
+
                 <div id="group_ssh_key_path" class="form-row form-group-ssh">
-                    <label for="ssh_key_path">SSH Key Path (optional)</label>
-                    <input type="text" id="ssh_key_path" name="ssh_key_path" placeholder="/opt/monitoring-ssh/external_server_a">
+                    <label for="ssh_key_path">SSH Key Path</label>
+                    <input type="text" id="ssh_key_path" name="ssh_key_path" placeholder="Generated automatically" readonly>
+                </div>
+
+                <div id="generatedPublicKeyWrap" class="form-row hidden">
+                    <label for="generated_public_key">Generated Public Key</label>
+                    <textarea id="generated_public_key" rows="6" readonly></textarea>
+                    <p class="form-help">Copy this public key to the remote server's ~/.ssh/authorized_keys file.</p>
                 </div>
 
                 <div id="group_docker_container_name" class="form-row form-group-docker">

@@ -330,6 +330,24 @@ final class MonitoringService
             );
         }
 
+        // Validate key availability before running remote commands.
+        try {
+            $sshIdentityOption = $this->sshIdentityOption($server);
+        } catch (\RuntimeException $e) {
+            return new ServerCheck(
+                id: null,
+                serverId: $serverId,
+                isOnline: false,
+                webProcessRunning: false,
+                cpuUsage: null,
+                memoryUsage: null,
+                httpStatusCode: null,
+                responseTimeMs: null,
+                status: self::STATUS_ERROR,
+                errorMessage: $e->getMessage()
+            );
+        }
+
         $sshTarget = $this->buildSshTarget($server, $host);
         $sshPort = (int) ($server['ssh_port'] ?? 22);
         if ($sshPort <= 0) {
@@ -342,7 +360,7 @@ final class MonitoringService
                 $sshTarget,
                 $sshPort,
                 "pgrep -f '(^|/)(nginx|apache2|httpd)([[:space:]:]|$)' >/dev/null",
-                $server
+                $sshIdentityOption
             ),
             $webProcessExitCode
         );
@@ -357,8 +375,8 @@ final class MonitoringService
                 memoryUsage: null,
                 httpStatusCode: null,
                 responseTimeMs: null,
-                status: self::STATUS_UNREACHABLE,
-                errorMessage: $this->fallbackMessage($webProcessOutput, 'Could not connect over SSH.')
+                status: self::STATUS_ERROR,
+                errorMessage: 'SSH connection failed. Check host, port, user, private key, and authorized_keys.'
             );
         }
 
@@ -385,7 +403,7 @@ final class MonitoringService
 
         $cpuExitCode = 1;
         $cpuOutput = $this->runCommand(
-            $this->sshCommand($sshTarget, $sshPort, 'LC_ALL=C top -bn1 | grep -m 1 -E "Cpu\\(s\\)|%Cpu"', $server),
+            $this->sshCommand($sshTarget, $sshPort, 'LC_ALL=C top -bn1 | grep -m 1 -E "Cpu\\(s\\)|%Cpu"', $sshIdentityOption),
             $cpuExitCode
         );
 
@@ -399,14 +417,14 @@ final class MonitoringService
                 memoryUsage: null,
                 httpStatusCode: null,
                 responseTimeMs: null,
-                status: self::STATUS_UNREACHABLE,
-                errorMessage: $this->fallbackMessage($cpuOutput, 'Could not connect over SSH.')
+                status: self::STATUS_ERROR,
+                errorMessage: 'SSH connection failed. Check host, port, user, private key, and authorized_keys.'
             );
         }
 
         $memoryExitCode = 1;
         $memoryOutput = $this->runCommand(
-            $this->sshCommand($sshTarget, $sshPort, 'free -m | awk \'/Mem:/ {print $3 "|" $2}\'', $server),
+            $this->sshCommand($sshTarget, $sshPort, 'free -m | awk \'/Mem:/ {print $3 "|" $2}\'', $sshIdentityOption),
             $memoryExitCode
         );
 
@@ -420,8 +438,8 @@ final class MonitoringService
                 memoryUsage: null,
                 httpStatusCode: null,
                 responseTimeMs: null,
-                status: self::STATUS_UNREACHABLE,
-                errorMessage: $this->fallbackMessage($memoryOutput, 'Could not connect over SSH.')
+                status: self::STATUS_ERROR,
+                errorMessage: 'SSH connection failed. Check host, port, user, private key, and authorized_keys.'
             );
         }
 
@@ -458,10 +476,8 @@ final class MonitoringService
         return (int) ($server['monitor_usage'] ?? 0) === 1;
     }
 
-    private function sshCommand(string $target, int $port, string $remoteCommand, array $server): string
+    private function sshCommand(string $target, int $port, string $remoteCommand, string $identityOption = ''): string
     {
-        $identityOption = $this->sshIdentityOption($server);
-
         return sprintf(
             'ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR%s -p %d %s %s 2>&1',
             $identityOption,
@@ -473,25 +489,28 @@ final class MonitoringService
 
     private function sshIdentityOption(array $server): string
     {
-        $configuredPath = null;
+        $configuredPath = (string) ($server['ssh_key_path'] ?? '');
 
-        if (!empty($server['ssh_key_path'])) {
-            $configuredPath = $server['ssh_key_path'];
-        } elseif (getenv('MONITORING_SSH_KEY_PATH')) {
-            $configuredPath = getenv('MONITORING_SSH_KEY_PATH');
-        } else {
-            $configuredPath = '/opt/monitoring-ssh/server_monitor';
+        if ($configuredPath === '') {
+            throw new \RuntimeException('SSH private key is not configured for this server.');
+        }
+
+        if (!file_exists($configuredPath)) {
+            throw new \RuntimeException('SSH private key file was not found.');
         }
 
         if (!is_readable($configuredPath)) {
-            return '';
+            throw new \RuntimeException('SSH private key file is not readable.');
         }
 
         $identityPath = '/tmp/monitoring_' . md5($configuredPath) . '_key';
 
-        if (!file_exists($identityPath)) {
-            copy($configuredPath, $identityPath);
-            chmod($identityPath, 0600);
+        if (!file_exists($identityPath) && !@copy($configuredPath, $identityPath)) {
+            throw new \RuntimeException('SSH private key file is not readable.');
+        }
+
+        if (!@chmod($identityPath, 0600)) {
+            throw new \RuntimeException('SSH private key file is not readable.');
         }
 
         return ' -i ' . escapeshellarg($identityPath);

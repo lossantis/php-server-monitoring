@@ -143,7 +143,7 @@ erDiagram
 | `connection_type` | Monitoring strategy: `ssh`, `docker`, or `http` |
 | `ssh_user` | SSH username when the server is monitored over SSH |
 | `ssh_port` | SSH port when the server is monitored over SSH |
-| `ssh_key_path` | Optional per-server SSH private key path inside the container (e.g., `/opt/monitoring-ssh/external_server_a`). Falls back to `MONITORING_SSH_KEY_PATH` environment variable or default `/opt/monitoring-ssh/server_monitor` |
+| `ssh_key_path` | Per-server SSH private key path inside the container (e.g., `/opt/monitoring-ssh/external_server_a`). Each SSH server must have its own configured key path. There is no default SSH key fallback. |
 | `docker_container_name` | Docker container name when monitored through Docker |
 | `url` | HTTP endpoint used for availability checks |
 | `web_server_type` | Expected web server process, for example `nginx`, `apache2`, or `httpd` |
@@ -383,40 +383,89 @@ In a production-ready version, the following metrics could also be useful:
 
 Docker is used here to simulate on-premises web servers locally for development and testing.
 
-### 🔐 1) Generate local development SSH keys
+### 🔐 1) Set up per-server SSH keys
 
-The `docker/ssh-keys` folder is for local demo/development only.
+The `docker/ssh-keys` folder stores SSH private and public key files for each monitored server.
 
 - 🔒 Keep private keys out of Git.
 - 🚫 This project ignores generated keys with `.gitignore`.
 - 🏭 Production deployments should use a safer secret strategy such as Docker secrets, CI/CD secrets, SSH agent forwarding, Vault, secret managers, or secure mounted volumes.
 
+**Important changes:**
+- **No default SSH key**: The system no longer uses `/opt/monitoring-ssh/server_monitor` as a fallback.
+- **Per-server keys required**: Each SSH server must have its own private key configured during creation or edit.
+- **Private key registration**: You paste SSH private keys in the form; the system saves and manages them.
+
+#### How Per-Server SSH Keys Work
+
+1. When you create or edit a server with `connection_type = ssh`, paste the SSH private key into the **SSH Private Key** field
+2. The system validates the private key format (must be OpenSSH, RSA, EC, or DSA format)
+3. The private key is saved as a file inside `/opt/monitoring-ssh` with permission `600`
+4. The matching public key is automatically generated with permission `644`
+5. The private key file path is stored in the database's `ssh_key_path` column
+6. Private key content is **never stored in the database**, only the file path
+7. The monitoring service uses the specified key path for SSH connections
+
+#### Example: Creating SSH Servers in the UI
+
+1. Click **New** to create a new server
+2. Enter server name: `External Production Server`
+3. Select **Connection Type**: `ssh`
+4. Enter hostname/IP, SSH user, and SSH port
+5. **Paste your SSH private key** into the **SSH Private Key** textarea
+6. Click **Create server**
+
+The system generates:
+- Private key file: `docker/ssh-keys/external_production_server_20260605_143210`
+- Public key file: `docker/ssh-keys/external_production_server_20260605_143210.pub`
+- Database stores: `/opt/monitoring-ssh/external_production_server_20260605_143210`
+
+The generated public key is displayed after creation so you can copy it to the remote server's `~/.ssh/authorized_keys`.
+
+#### Example: Demo Keys for Local Testing
+
+For local development with the included SSH test targets:
+
 ```bash
 mkdir -p docker/ssh-keys
-touch docker/ssh-keys/.gitkeep
-ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server_monitor -N ""
+ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server3_20260603 -N ""
+ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/server5_20260603 -N ""
+chmod 600 docker/ssh-keys/server3_20260603
+chmod 644 docker/ssh-keys/server3_20260603.pub
+chmod 600 docker/ssh-keys/server5_20260603
+chmod 644 docker/ssh-keys/server5_20260603.pub
 ```
 
-#### Multiple SSH Keys per Server
+The database seed initializes seeded servers with:
+- **Server 3 SSH**: uses `/opt/monitoring-ssh/server3_20260603`
+- **Server 5 SSH**: uses `/opt/monitoring-ssh/server5_20260603`
 
-You can configure different SSH keys for different monitored servers:
+#### API Example: Creating an SSH Server with a Private Key
 
 ```bash
-# Create additional keys for external servers
-ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/external_server_a -N ""
-ssh-keygen -t rsa -b 4096 -f docker/ssh-keys/external_server_b -N ""
+curl -X POST http://localhost:8080/api/servers \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "prod-server",
+    "connection_type": "ssh",
+    "ip_address": "10.0.0.5",
+    "ssh_user": "ubuntu",
+    "ssh_port": 22,
+    "ssh_private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----",
+    "web_server_type": "nginx",
+    "is_active": 1,
+    "monitor_usage": 1
+  }'
 ```
 
-Then reference them when creating/editing servers in the dashboard or API with the **SSH Key Path** field:
+#### File Naming Convention
 
-- `external_server_a` → path: `/opt/monitoring-ssh/external_server_a`
-- `external_server_b` → path: `/opt/monitoring-ssh/external_server_b`
-- default/fallback → path: `/opt/monitoring-ssh/server_monitor` (or via `MONITORING_SSH_KEY_PATH` env var)
+When a private key is registered:
+- Sanitize server name: lowercase, replace spaces/special characters with underscores
+- Format: `{sanitized_name}_{YYYYMMDD_His}`
+- Example: `external_production_server_20260605_143210`
 
-The monitoring system automatically:
-- Selects the per-server key if configured
-- Falls back to `MONITORING_SSH_KEY_PATH` environment variable if set
-- Uses the default global key `/opt/monitoring-ssh/server_monitor` as final fallback
+Both private and public key files use the same base name with `.pub` extension for the public key.
 
 ### 🐳 2) Start or reset the stack
 
@@ -465,6 +514,22 @@ Exposed local test ports:
 | `server_4` | `localhost:8084` | `localhost:2224` |
 | `server_5` | `localhost:8085` | `localhost:2225` |
 
+#### SSH Key Validation and Error Handling
+
+**Private key format validation:**
+The system accepts the following private key types:
+- `-----BEGIN OPENSSH PRIVATE KEY-----`
+- `-----BEGIN RSA PRIVATE KEY-----`
+- `-----BEGIN EC PRIVATE KEY-----`
+- `-----BEGIN DSA PRIVATE KEY-----`
+
+**Monitoring errors (when checking an SSH server):**
+- `SSH private key is not configured for this server.` → No `ssh_key_path` in the database
+- `SSH private key file was not found.` → File at `ssh_key_path` does not exist
+- `SSH private key file is not readable.` → File permission issue (should be `600`)
+- `SSH connection failed. Check host, port, user, private key, and authorized_keys.` → SSH authentication failed
+- `Could not generate SSH public key from the provided private key.` → Invalid key format or ssh-keygen error
+
 ---
 
 ## ✅ Core features
@@ -476,8 +541,11 @@ Exposed local test ports:
 - [x] 🟢 Show latest status in the UI
 - [x] 🐳 Monitor Docker containers
 - [x] 🌐 Monitor HTTP endpoints
-- [x] 🔐 Monitor SSH-accessible hosts
+- [x] 🔐 Monitor SSH-accessible hosts with per-server SSH private keys
 - [x] 📈 Collect CPU and memory usage only for configured servers
+- [x] 🔑 Register SSH private keys through the form
+- [x] 🔑 Automatically generate and store public keys
+- [x] 🚫 Prevent SSH key content from being stored in the database
 
 ---
 
@@ -585,10 +653,11 @@ curl http://localhost:8085
 ### 🔐 SSH access to simulated servers
 
 ```bash
-ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2223
-ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2224
-ssh -i docker/ssh-keys/server_monitor monitor@localhost -p 2225
+ssh -i docker/ssh-keys/server3_20260603 monitor@localhost -p 2223
+ssh -i docker/ssh-keys/server5_20260603 monitor@localhost -p 2225
 ```
+
+`server_4` is monitored over HTTP in the seeded dataset and does not include a demo SSH authorized key by default.
 
 ---
 

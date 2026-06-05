@@ -158,11 +158,11 @@
     function updateConnectionFields() {
         var type = $('#connection_type').val();
 
-        $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_key_path, #group_docker_container_name, #group_url, #group_web_server_type')
+        $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_private_key, #group_ssh_key_path, #group_docker_container_name, #group_url, #group_web_server_type')
             .addClass('hidden');
 
         if (type === 'ssh') {
-            $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_key_path, #group_web_server_type').removeClass('hidden');
+            $('#group_hostname, #group_ip_address, #group_ssh_user, #group_ssh_port, #group_ssh_private_key, #group_ssh_key_path, #group_web_server_type').removeClass('hidden');
             return;
         }
 
@@ -178,7 +178,7 @@
 
     function clearIrrelevantFields(type) {
         if (type !== 'ssh') {
-            $('#hostname, #ip_address, #ssh_user, #ssh_port, #ssh_key_path').val('');
+            $('#hostname, #ip_address, #ssh_user, #ssh_port, #ssh_private_key, #ssh_key_path').val('');
         }
 
         if (type !== 'docker') {
@@ -211,6 +211,10 @@
         $('#serverForm')[0].reset();
         $('#serverId').val('');
         $('#connection_type').val('ssh');
+        $('#ssh_private_key').val('');
+        $('#ssh_key_path').val('');
+        $('#generated_public_key').val('');
+        $('#generatedPublicKeyWrap').addClass('hidden');
         $('#is_active').prop('checked', true);
         $('#monitor_usage').prop('checked', false);
         state.editingServerId = null;
@@ -232,7 +236,7 @@
             connection_type: type,
             ssh_user: $('#ssh_user').val().trim(),
             ssh_port: sshPortValue ? Number(sshPortValue) : null,
-            ssh_key_path: $('#ssh_key_path').val().trim(),
+            ssh_private_key: $('#ssh_private_key').val(),
             docker_container_name: $('#docker_container_name').val().trim(),
             url: $('#url').val().trim(),
             web_server_type: $('#web_server_type').val().trim(),
@@ -251,10 +255,18 @@
             payload.ip_address = null;
             payload.ssh_user = null;
             payload.ssh_port = null;
-            payload.ssh_key_path = null;
+            payload.ssh_private_key = null;
             if (payload.connection_type !== 'docker') {
                 payload.hostname = null;
             }
+        }
+
+        if (payload.connection_type === 'ssh') {
+            if (payload.ssh_private_key === null || payload.ssh_private_key === undefined || payload.ssh_private_key.trim() === '') {
+                delete payload.ssh_private_key;
+            }
+        } else {
+            delete payload.ssh_private_key;
         }
 
         if (payload.connection_type !== 'docker') {
@@ -298,6 +310,7 @@
             dataType: 'json'
         }).done(function (server) {
             state.editingServerId = Number(id);
+
             $('#serverId').val(server.id);
             $('#name').val(server.name || '');
             $('#description').val(server.description || '');
@@ -306,7 +319,10 @@
             $('#ip_address').val(server.ip_address || '');
             $('#ssh_user').val(server.ssh_user || '');
             $('#ssh_port').val(server.ssh_port || '');
+            $('#ssh_private_key').val(''); // Leave empty on edit
             $('#ssh_key_path').val(server.ssh_key_path || '');
+            $('#generated_public_key').val('');
+            $('#generatedPublicKeyWrap').addClass('hidden');
             $('#docker_container_name').val(server.docker_container_name || '');
             $('#url').val(server.url || '');
             $('#web_server_type').val(server.web_server_type || '');
@@ -351,9 +367,20 @@
             data: JSON.stringify(payload),
             contentType: 'application/json',
             dataType: 'json'
-        }).done(function () {
+        }).done(function (response) {
             resetForm();
-            showMessage('#formMessage', 'success', isEdit ? 'Server updated.' : 'Server created.');
+
+            if (response && response.generated_public_key) {
+                $('#generated_public_key').val(response.generated_public_key);
+                $('#generatedPublicKeyWrap').removeClass('hidden');
+                if (response.ssh_key_path) {
+                    $('#ssh_key_path').val(response.ssh_key_path);
+                }
+                showMessage('#formMessage', 'success', 'Server saved. Copy this public key to the remote server\'s ~/.ssh/authorized_keys file.');
+            } else {
+                showMessage('#formMessage', 'success', isEdit ? 'Server updated.' : 'Server created.');
+            }
+
             loadServers();
         }).fail(function (xhr) {
             showMessage('#formMessage', 'error', apiValidationOrError(xhr));
@@ -433,6 +460,17 @@
         $('#serverForm').on('submit', function (event) {
             event.preventDefault();
             hideMessage('#formMessage');
+
+            // Frontend validation for SSH servers on create
+            var isCreating = state.editingServerId === null;
+            var connectionType = $('#connection_type').val();
+            var sshPrivateKey = $('#ssh_private_key').val().trim();
+
+            if (isCreating && connectionType === 'ssh' && sshPrivateKey === '') {
+                showMessage('#formMessage', 'error', 'ssh_private_key: SSH private key is required when creating an SSH server.');
+                return;
+            }
+
             saveServer(collectFormData());
         });
 

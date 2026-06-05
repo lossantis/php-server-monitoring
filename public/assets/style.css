@@ -279,8 +279,26 @@ select {
 	background: #ffffff;
 }
 
+input:disabled,
+textarea:disabled,
+select:disabled {
+	background: #f8fafc;
+	opacity: 0.6;
+}
+
 textarea {
 	resize: vertical;
+}
+
+.form-help {
+	margin: 4px 0 0;
+	font-size: 0.85rem;
+	color: var(--muted);
+}
+
+#generated_public_key {
+	font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+	font-size: 0.82rem;
 }
 
 .checkbox-row {

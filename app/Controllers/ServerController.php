@@ -52,7 +52,12 @@ final class ServerController
                 return;
             }
 
-            Response::json($result['server'], 201);
+            $response = $result['server'];
+            if (isset($result['generated_public_key']) && $result['generated_public_key'] !== null && is_array($response)) {
+                $response['generated_public_key'] = $result['generated_public_key'];
+            }
+
+            Response::json($response, 201);
         } catch (PDOException $exception) {
             $this->handlePdoError($exception);
         } catch (Throwable $exception) {
@@ -75,7 +80,12 @@ final class ServerController
                 return;
             }
 
-            Response::json($result['server'], 200);
+            $response = $result['server'];
+            if (isset($result['generated_public_key']) && $result['generated_public_key'] !== null && is_array($response)) {
+                $response['generated_public_key'] = $result['generated_public_key'];
+            }
+
+            Response::json($response, 200);
         } catch (PDOException $exception) {
             $this->handlePdoError($exception);
         } catch (Throwable $exception) {

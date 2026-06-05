@@ -36,13 +36,13 @@ services:
       - server_4
       - server_5
     environment:
-      MONITORING_SSH_KEY_PATH: /opt/monitoring-ssh/server_monitor
+      SSH_KEYS_DIR: /opt/monitoring-ssh
     ports:
       - "8080:80"
     volumes:
       - ./:/var/www/html
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./docker/ssh-keys:/opt/monitoring-ssh:ro
+      - ./docker/ssh-keys:/opt/monitoring-ssh:rw
     networks:
       - monitoring_net
 
